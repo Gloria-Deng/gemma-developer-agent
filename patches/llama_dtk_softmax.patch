@@ -1,0 +1,74 @@
+diff --git a/ggml/src/ggml-cuda/softmax.cu b/ggml/src/ggml-cuda/softmax.cu
+--- a/ggml/src/ggml-cuda/softmax.cu
++++ b/ggml/src/ggml-cuda/softmax.cu
+@@ -2,11 +2,9 @@
+ #include "ggml.h"
+ #include "softmax.cuh"
+ 
+-#ifdef GGML_USE_HIP
+-#include <hip/hip_cooperative_groups.h>
+-#else
++#ifndef GGML_USE_HIP
+ #include <cooperative_groups.h>
+ #include <cooperative_groups/reduce.h>
+-#endif // GGML_USE_HIP
++#endif
+ 
+ #include <cstdint>
+ #include <utility>
+@@ -142,6 +140,7 @@
+     }
+ }
+ 
++#ifndef GGML_USE_HIP
+ // TODO: Template to allow keeping ncols in registers if they fit
+ static __device__ void soft_max_f32_parallelize_cols_single_row(const float * __restrict__ x,
+                                                                 float * __restrict__ dst,
+@@ -248,6 +247,7 @@
+         col += step_size * n_elem_per_thread;
+     }
+ }
++#endif
+ 
+ #ifdef __clang__
+ #pragma clang diagnostic pop
+@@ -305,6 +305,7 @@
+     soft_max_f32<true, 0, 0><<<block_nums, block_dims, nbytes_shared, stream>>>(x, mask, sinks, dst, p);
+ }
+ 
++#ifndef GGML_USE_HIP
+ __launch_bounds__(8*WARP_SIZE, 1) static __global__ void soft_max_f32_parallelize_cols(const float * __restrict__ x,
+                                                      float * __restrict__ dst,
+                                                      float * __restrict__ tmp_maxs,
+@@ -323,6 +324,7 @@
+                                                  tmp_sums, shared_vals[0], shared_vals[1], p);
+     }
+ }
++#endif
+ 
+ template <typename T>
+ static void soft_max_f32_cuda(const float *                                x,
+@@ -349,6 +351,7 @@
+     if (nbytes_shared <= smpbo) {
+         launch_soft_max_kernels<32, 64, 128, 256, 512, 1024, 2048, 4096>(x, mask, sinks, dst, params, stream, block_dims, block_nums, nbytes_shared);
+     } else {
++#ifndef GGML_USE_HIP
+         // Parallelize across SMs for top-p/dist-sampling
+         // The heuristic for parallelizing rows across SMs vs parallelizing single row & looping over all rows was done on the basis of a B6000 GPU and
+         // Can be adapted further for lower-SM-count GPUs, though keeping data in registers should be implemented first as that is the optimal solution.
+@@ -363,11 +366,12 @@
+             CUDA_CHECK(cudaLaunchCooperativeKernel((void *) soft_max_f32_parallelize_cols,
+                                                    dim3(ggml_cuda_info().devices[id].nsm, 1, 1),
+                                                    dim3(WARP_SIZE * 8, 1, 1), kernel_args, 0, stream));
+-        } else {
+-            const size_t nbytes_shared_low = WARP_SIZE * sizeof(float);
+-            soft_max_f32<false, 0, 0>
+-                <<<block_nums, block_dims, nbytes_shared_low, stream>>>(x, mask, sinks, dst, params);
++            return;
+         }
++#endif
++        const size_t nbytes_shared_low = WARP_SIZE * sizeof(float);
++        soft_max_f32<false, 0, 0>
++            <<<block_nums, block_dims, nbytes_shared_low, stream>>>(x, mask, sinks, dst, params);
+     }
+ }

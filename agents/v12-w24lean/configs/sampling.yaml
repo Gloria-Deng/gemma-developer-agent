@@ -1,0 +1,12 @@
+temperature: 1.0
+top_p: 0.95
+top_k: 64
+max_output_tokens: 8192
+# Tuned sampling parameters (temp 1.0, top_p 0.95, top_k 64)
+# top_k 64 / 8192 output / thinking 4096. Our v1 line shipped temp 0.2 with no top_k and
+# thinking 2048 for 0.20; every 0.22-0.24 bundle on the board ships thinking 4096.
+# 8192 is held: one isolated trial of 16384 drew 0.12, and vLLM serves
+# max_model_len 32768 over prompt+thoughts+output, so a larger ceiling can reject long requests.
+thinking_config:
+  thinking_budget: 4096
+  include_thoughts: true

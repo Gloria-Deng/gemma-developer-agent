@@ -1,0 +1,7 @@
+# Per-task budgets for the scoring run (about 120 tasks inside one 12 h wall).
+# timeout_seconds only caps Phase-1 run_command calls; Phase-2 pytest uses a fixed 300 s.
+evaluation:
+  timeout_seconds: 120
+  max_tool_calls: 24
+  max_time_minutes: 8
+  max_turns: 60

@@ -1,0 +1,10 @@
+diff --git a/ggml/src/ggml-cuda/norm.cu b/ggml/src/ggml-cuda/norm.cu
+--- a/ggml/src/ggml-cuda/norm.cu
++++ b/ggml/src/ggml-cuda/norm.cu
+@@ -109,5 +109,5 @@
+ 
+ // x and dst are float or nv_bfloat16, mul is float, add is float or the type of x
+ template <typename T, int block_size, int vpt, bool do_vec, bool do_multiply = false, bool do_add = false, bool do_scale = false, typename T_add = float>
+-static __global__ void rms_norm_f32(const T *     x,
++static __global__ void __launch_bounds__(block_size) rms_norm_f32(const T * x,
+                                     T *           dst,
