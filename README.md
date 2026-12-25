@@ -1,47 +1,53 @@
-# Gemma-4 自主软件工程修复智能体配置与评测工程
+<p align="right">
+  <a href="README_zh.md">
+    <img src="https://img.shields.io/badge/Language-%E4%B8%AD%E6%96%87-blue?style=for-the-badge" alt="Switch to Chinese">
+  </a>
+</p>
 
-面向 **Kaggle Gemma-4 Developer Agent（代码库缺陷自动修复挑战赛）** 构建的智能体系统提示词工程、有限步长预算控制策略与多维度消融评测工具链，基于量化版 `gemma-4-31b-it-qat-w4a16-ct` 在隔离代码沙箱中完成缺陷定位、最小补丁编写与验证提交。
+# Gemma-4 Autonomous Software Engineering Repair Agent Configurations & Evaluation Suite
+
+System-prompt engineering, finite step-budget control strategies, and a multi-dimensional ablation evaluation toolchain built for the **Kaggle Gemma-4 Developer Agent** automated codebase bug-fixing challenge, running quantized `gemma-4-31b-it-qat-w4a16-ct` inside an isolated code sandbox for fault localization, minimal patch authoring, and verified submission.
 
 ---
 
-## 核心成绩与演进
+## Key Results & Iteration History
 
-| 智能体配置版本 | 关键机制设计 | 公开榜 Resolve Rate |
+| Agent Configuration | Key Mechanism | Public LB Resolve Rate |
 |---|---|---|
-| **`v1-reserve-test`** | 24 步预算内强制在前半程完成定位与首次编辑并保留测试回归余量（全队第 **514 / 7,214**） | **0.20**（Sub `58029183`） |
-| **`v1-symbol-callers`** | 显式强化符号定义与直接调用方关联定位纪律 | — |
-| **`v12-w24lean`** | 精简推理与单步动作密度优化配置 | — |
-| **`v25-focused-repair`（Dec 2）** | 6 分钟限时聚焦修改并保留 `edit_file` 与单测回查 | Public `0.15` / Private **`0.13`**（Sub `59249201`） |
-| 扩展技能组合与其余迭代 | 不同 Prompt 结构与修复引导消融对照 | `0.18`（`58586274`）/ `0.15`（`59139983`） |
+| **`v1-reserve-test`** | Enforces localization and first edit within the first half of a 24-step budget while reserving margin for regression testing (Rank **514 / 7,214**) | **0.20** (Sub `58029183`) |
+| **`v1-symbol-callers`** | Explicitly reinforces symbol-definition and direct-caller correlation discipline | — |
+| **`v12-w24lean`** | Streamlined reasoning and per-step action-density optimization configuration | — |
+| **`v25-focused-repair` (Dec 2)** | 6-minute timeboxed focused editing retaining `edit_file` and unit-test re-checks | Public `0.15` / Private **`0.13`** (Sub `59249201`) |
+| Extended skill combos & other iterations | Prompt-structure and repair-guidance ablation baselines | `0.18` (`58586274`) / `0.15` (`59139983`) |
 
 ---
 
-## 原创工程设计亮点
+## Original Engineering Highlights
 
-1. **严格分段动作预算纪律（`agents/v1-reserve-test`、`v1-symbol-callers`、`v12-w24lean`）**：
-   - 将单次任务窗口约束在 24 次工具调用内：前 `1–6` 步完成 traceback 精确定位与并行检索，`7–10` 步内强制进入源码修改阶段，杜绝无限只读探索耗尽配额；
-   - 引入 **Issue Contract 先行约定**：首步调用前必须用 2–3 句话显式声明异常类型、精确返回契约与最可能模块。
-2. **零宽容精确靶向验证与防破坏约束**：
-   - 严禁运行全量测试套件（`pytest .`），要求按文件名局部靶向回归并校验并行同步/异步客户端变体与 `__all__` 导出一致性；
-   - 规定所有临时复现脚本仅写入 `/tmp` 并依赖 `git status --short` 净树检查后调用 `submit_patch`。
-3. **可控变量消融制备套件（`eval/prepare_*.py`、`eval/evaluate.py`）**：
-   - 构建围绕“受影响路径先验”、“关联代码邻域”、“定义追踪”、“失败反馈重修”与“思考预算”的自动化受控对照测试流水线，配合本地 DTK/ROCm 算子补丁（`patches/`）加速推理验证。
+1. **Strict Phased Action-Budget Discipline (`agents/v1-reserve-test`, `v1-symbol-callers`, `v12-w24lean`)**:
+   - Caps each task window at 24 tool calls: steps `1–6` perform precise traceback localization and parallel search, while steps `7–10` mandate entering source edits to eliminate budget exhaustion from open-ended read-only exploration;
+   - Introduces an upfront **Issue Contract**: before the first tool call, the agent must state the exception type, exact return contract, and most likely module in 2–3 sentences.
+2. **Zero-Tolerance Targeted Verification & Non-Destructive Guardrails**:
+   - Prohibits running the full test suite (`pytest .`), requiring file-scoped targeted regression checks that also verify sync/async client parity and `__all__` export consistency;
+   - Restricts all temporary reproduction scripts to `/tmp` and requires a clean `git status --short` working-tree check prior to `submit_patch`.
+3. **Controlled-Variable Ablation Preparation Suite (`eval/prepare_*.py`, `eval/evaluate.py`)**:
+   - Provides automated controlled pipelines covering affected-path priors, related code neighborhoods, definition tracing, failure-feedback repair, and thinking budgets, paired with local DTK/ROCm operator patches (`patches/`) to accelerate inference verification.
 
 ---
 
-## 仓库结构
+## Repository Structure
 
 ```text
 gemma-developer-agent/
 ├── agents/
-│   ├── v1-reserve-test/       # 最优 0.20 版本：严格定位-修改时间盒与测试预留策略
-│   ├── v1-symbol-callers/     # 符号定义与直接调用方上下文强化版
-│   └── v12-w24lean/           # 精简低冗余上下文提示词配置
+│   ├── v1-reserve-test/       # Best 0.20 config: strict localize-edit timebox & test-reserve policy
+│   ├── v1-symbol-callers/     # Enhanced symbol-definition & direct-caller context variant
+│   └── v12-w24lean/           # Streamlined low-redundancy context prompt configuration
 ├── eval/
-│   ├── evaluate.py            # 批量沙箱任务评测与补丁生成主控脚手架
-│   ├── choose_cpu_mode.py     # 本地 CPU 推理参数模式选择器
-│   ├── focused_repair.md      # 定向修复失败样本归因规范
-│   └── prepare_*.py           # 各类上下文注入/反馈机制消融样本构建器
+│   ├── evaluate.py            # Batch sandbox task evaluation & patch-generation orchestrator
+│   ├── choose_cpu_mode.py     # Local CPU inference parameter mode selector
+│   ├── focused_repair.md      # Attribution specification for targeted repair failure cases
+│   └── prepare_*.py           # Ablation sample builders for context-injection & feedback mechanisms
 ├── patches/
 │   ├── llama_dtk_rms_norm.patch
 │   └── llama_dtk_softmax.patch
@@ -51,12 +57,12 @@ gemma-developer-agent/
 
 ---
 
-## 快速开始
+## Quick Start
 
 ```bash
 pip install -r requirements.txt
 
-# 检查本地推理模式与智能体配置合法性
+# Check local inference mode selection and agent evaluation CLI options
 python eval/choose_cpu_mode.py --help
 python eval/evaluate.py --help
 ```
